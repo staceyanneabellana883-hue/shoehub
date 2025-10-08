@@ -28,11 +28,14 @@ const layout = () => {
         <Stack>
             <Stack.Screen name = "index" options={{headerShown:false}}/>
             <Stack.Screen name = "(tabs)/home" options={{headerShown:false}}/>
-            <Stack.Screen name = "(tabs)/details" options={{headerShown:false}}/>
-            <Stack.Screen name = "(tabs)/recipe" options={{headerShown:false}}/>
-            <Stack.Screen name = "(tabs)/search" options={{headerShown:false}}/>
-            <Stack.Screen name = "(tabs)/shoplist" options={{headerShown:false}}/>
-            <Stack.Screen name = "(tabs)/profile" options={{headerShown:false}}/>
+            <Stack.Screen name = "(tabs)/itemDetails" options={{headerShown:false}}/>
+            <Stack.Screen name = "(tabs)/cartPage" options={{headerShown:false}}/>
+            <Stack.Screen name = "(tabs)/Profile" options={{headerShown:false}}/>
+            <Stack.Screen name = "(tabs)/(auth)/onboarding" options={{headerShown:false}}/>
+            <Stack.Screen name = "(tabs)/(auth)/login" options={{headerShown:false}}/>
+            <Stack.Screen name = "(tabs)/(auth)/signup" options={{headerShown:false}}/>
+            <Stack.Screen name="(tabs)/(auth)/settings" options={{ headerShown: false }} />
+          
 
         </Stack>
     )

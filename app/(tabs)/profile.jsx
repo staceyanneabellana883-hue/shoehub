@@ -1,151 +1,240 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { Link } from 'expo-router';
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  Image,
+  TouchableOpacity,
+  StyleSheet,
+  TextInput,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Link } from "expo-router";
 
-const ProfileScreen = () => {
-  const [name, setName] = useState('John Doe');
-  const [email, setEmail] = useState('john.doe@example.com');
-  const [profileImage, setProfileImage] = useState('https://tse1.mm.bing.net/th?id=OIP.REZbc-oOJZMZ0pefuPJNPgHaKe&pid=Api&P=0&h=180');
-  const [editing, setEditing] = useState(false);
+const ProfilePage = () => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [name, setName] = useState("John Doe");
+  const [email, setEmail] = useState("johndoe@example.com");
+  const [address, setAddress] = useState("123 Main Street, Cityville");
+  const [imageUri, setImageUri] = useState(null);
 
-  const handleEdit = () => {
-    setEditing(!editing);
+  // Load saved profile from AsyncStorage when screen opens
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        const storedName = await AsyncStorage.getItem("name");
+        const storedEmail = await AsyncStorage.getItem("email");
+        const storedAddress = await AsyncStorage.getItem("address");
+        const storedImage = await AsyncStorage.getItem("imageUri");
+
+        if (storedName) setName(storedName);
+        if (storedEmail) setEmail(storedEmail);
+        if (storedAddress) setAddress(storedAddress);
+        if (storedImage) setImageUri(storedImage);
+      } catch (error) {
+        console.log("Error loading profile:", error);
+      }
+    };
+    loadProfile();
+  }, []);
+
+  // Pick an image from gallery
+  const pickImage = async () => {
+    const permissionResult =
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (permissionResult.granted === false) {
+      alert("Permission to access gallery is required!");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      const uri = result.assets[0].uri;
+      setImageUri(uri);
+    }
   };
 
-  const handleSave = () => {
-    setEditing(false);
-    // You can add functionality to save the profile information here
+  // Save updated profile
+  const saveProfile = async () => {
+    try {
+      await AsyncStorage.setItem("name", name);
+      await AsyncStorage.setItem("email", email);
+      await AsyncStorage.setItem("address", address);
+      if (imageUri) await AsyncStorage.setItem("imageUri", imageUri);
+
+      setIsEditing(false);
+      alert("Profile updated and saved!");
+    } catch (error) {
+      console.log("Error saving profile:", error);
+    }
   };
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.profileHeader}>
-          <Image source={{ uri: profileImage }} style={styles.profileImage} />
-          <TouchableOpacity onPress={handleEdit} style={styles.editButton}>
-            <Ionicons name="pencil" size={24} color="white" />
+      {/* Header */}
+      <View style={styles.header}>
+        <Link href="/home" style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#444" />
+        </Link>
+        <Text style={styles.headerText}>Profile</Text>
+      </View>
+
+      {/* Profile Picture */}
+      <View style={styles.profilePicContainer}>
+        <TouchableOpacity onPress={isEditing ? pickImage : null}>
+          <Image
+            source={{
+              uri: imageUri || "https://via.placeholder.com/150",
+            }}
+            style={styles.profilePic}
+          />
+          {isEditing && (
+            <View style={styles.cameraIcon}>
+              <Ionicons name="camera" size={20} color="#fff" />
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      {/* User Details */}
+      <View style={styles.detailsContainer}>
+        <Text style={styles.label}>Name:</Text>
+        {isEditing ? (
+          <TextInput
+            style={styles.input}
+            value={name}
+            onChangeText={(text) => setName(text)}
+          />
+        ) : (
+          <Text style={styles.value}>{name}</Text>
+        )}
+
+        <Text style={styles.label}>Email:</Text>
+        {isEditing ? (
+          <TextInput
+            style={styles.input}
+            value={email}
+            onChangeText={(text) => setEmail(text)}
+          />
+        ) : (
+          <Text style={styles.value}>{email}</Text>
+        )}
+
+        <Text style={styles.label}>Address:</Text>
+        {isEditing ? (
+          <TextInput
+            style={styles.input}
+            value={address}
+            onChangeText={(text) => setAddress(text)}
+            multiline
+          />
+        ) : (
+          <Text style={styles.value}>{address}</Text>
+        )}
+      </View>
+
+      {/* Buttons */}
+      <View style={styles.buttonContainer}>
+        {isEditing ? (
+          <TouchableOpacity style={styles.saveButton} onPress={saveProfile}>
+            <Text style={styles.buttonText}>Save</Text>
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.profileInfo}>
-          <Text style={styles.profileLabel}>Name:</Text>
-          {editing ? (
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-            />
-          ) : (
-            <Text style={styles.profileText}>{name}</Text>
-          )}
-
-          <Text style={styles.profileLabel}>Email:</Text>
-          {editing ? (
-            <TextInput
-              style={styles.input}
-              value={email}
-              onChangeText={setEmail}
-            />
-          ) : (
-            <Text style={styles.profileText}>{email}</Text>
-          )}
-
-          {editing && (
-            <TouchableOpacity onPress={handleSave} style={styles.saveButton}>
-              <Text style={styles.saveButtonText}>Save</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </ScrollView>
+        ) : (
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => setIsEditing(true)}
+          >
+            <Text style={styles.buttonText}>Edit Profile</Text>
+          </TouchableOpacity>
+        )}
+      </View>
 
       {/* Bottom Navigation */}
       <View style={styles.bottomNav}>
-        <Link href="/home"><Ionicons name="home" size={24} color="black" /></Link>
-        <Link href="/search"><Ionicons name="search" size={24} color="black" /></Link>
-        <Link href="/shoplist"><Ionicons name="cart" size={24} color="black" /></Link>
-        <Link href="/profile"><Ionicons name="person" size={24} color="#E79BA5" /></Link> {/* Highlighted */}
+        <Link href="/home">
+          <Ionicons name="home" size={24} color="black" />
+        </Link>
+        <Link href="/Profile">
+          <Ionicons name="people" size={24} color="black" />
+        </Link>
+        <Link href="/cartPage">
+          <Ionicons name="cart" size={24} color="black" />
+        </Link>
+        <Link href="/settings">
+          <Ionicons name="settings" size={24} color="black" />
+        </Link>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f4f4f4',
-    paddingTop: 40,
-    paddingHorizontal: 20,
+  container: { flex: 1, backgroundColor: "#FFF7F3", padding: 20 },
+  header: { flexDirection: "row", alignItems: "center", marginBottom: 15 },
+  headerText: { fontSize: 24, fontWeight: "bold", color: "#444", marginLeft: 15 },
+  profilePicContainer: { alignItems: "center", marginBottom: 20 },
+  profilePic: {
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    borderWidth: 3,
+    borderColor: "#E94E77",
   },
-  scrollContainer: {
-    paddingBottom: 60, // Space for the bottom nav
+  cameraIcon: {
+    position: "absolute",
+    bottom: 5,
+    right: 5,
+    backgroundColor: "#E94E77",
+    borderRadius: 20,
+    padding: 6,
   },
-  profileHeader: {
-    alignItems: 'center',
-    marginBottom: 20,
+  detailsContainer: { marginBottom: 20 },
+  label: { fontSize: 16, fontWeight: "bold", color: "#333", marginBottom: 5 },
+  value: { fontSize: 16, color: "#666", marginBottom: 15 },
+  input: {
+    backgroundColor: "#FFF",
+    borderWidth: 1,
+    borderColor: "#CCC",
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 15,
   },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+  buttonContainer: { alignItems: "center" },
+  editButton: {
+    backgroundColor: "#4A90E2",
+    padding: 15,
+    borderRadius: 8,
     marginBottom: 10,
   },
-  editButton: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: '#28a745',
-    padding: 10,
-    borderRadius: 50,
-  },
-  profileInfo: {
-    marginTop: 20,
-  },
-  profileLabel: {
-    fontSize: 18,
-    color: '#555',
-    marginBottom: 5,
-  },
-  profileText: {
-    fontSize: 18,
-    color: '#333',
-    marginBottom: 15,
-  },
-  input: {
-    height: 40,
-    paddingHorizontal: 10,
-    backgroundColor: '#fff',
-    borderColor: '#ccc',
-    borderWidth: 1,
-    borderRadius: 5,
-    marginBottom: 15,
-  },
   saveButton: {
-    backgroundColor: '#28a745',
-    paddingVertical: 10,
-    borderRadius: 5,
-    alignItems: 'center',
+    backgroundColor: "#4CAF50",
+    padding: 15,
+    borderRadius: 8,
+    marginBottom: 10,
   },
-  saveButtonText: {
-    color: 'white',
-    fontSize: 16,
-  },
+  buttonText: { color: "#FFF", fontSize: 16, fontWeight: "bold" },
   bottomNav: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#fff',
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 10,
-    shadowColor: '#000',
+    backgroundColor: "#E1F5FE",
+    flexDirection: "row",
+    justifyContent: "space-around",
+    paddingVertical: 15,
+    shadowColor: "#B0BEC5",
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.1,
     shadowRadius: 5,
-    borderTopWidth: 1,
-    borderColor: '#ddd',
   },
 });
 
-export default ProfileScreen;
+export default ProfilePage;
